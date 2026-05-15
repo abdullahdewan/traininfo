@@ -1,0 +1,23 @@
+{
+  "semi": true,
+  "singleQuote": true,
+  "tabWidth": 2,
+  "trailingComma": "es5",
+  "printWidth": 100,
+  "plugins": [
+    "prettier-plugin-tailwindcss",
+    "@trivago/prettier-plugin-sort-imports"
+  ],
+  "importOrder": [
+    "^vue",
+    "^@vue",
+    "^nuxt",
+    "^@nuxt",
+    "^#app",
+    "^~/",
+    "^@/",
+    "^[./]"
+  ],
+  "importOrderSortSpecifiers": true,
+  "arrowParens": "always"
+}
