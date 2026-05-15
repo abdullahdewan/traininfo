@@ -9,6 +9,17 @@ useHead({
   htmlAttrs: { lang: locale.value },
 });
 
+useSeoMeta({
+  ogImage: '/og-image.webp',
+  twitterCard: 'summary_large_image',
+  twitterImage: '/og-image.webp',
+  description: () => t('nav.subtitle'),
+  ogTitle: () => t('nav.title'),
+  ogDescription: () => t('nav.subtitle'),
+  twitterTitle: () => t('nav.title'),
+  twitterDescription: () => t('nav.subtitle'),
+});
+
 const searchQuery = ref('');
 const zoneFilter = ref('all');
 const debouncedQuery = ref('');
@@ -69,8 +80,8 @@ onMounted(() => {
         />
         <button
           v-if="searchQuery"
-          @click="searchQuery = ''"
           class="absolute right-2 top-1/2 -translate-y-1/2 h-8 px-2 text-muted-foreground hover:text-foreground cursor-pointer"
+          @click="searchQuery = ''"
         >
           <Icon name="lucide:x" class="size-4" />
         </button>
@@ -110,8 +121,8 @@ onMounted(() => {
       <h3 class="text-lg font-semibold mb-2">{{ t('status.error') }}</h3>
       <p class="text-sm text-muted-foreground mb-4">Unable to load train data. Please try again.</p>
       <button
-        @click="store.refreshTrains()"
         class="inline-flex items-center gap-2 h-10 px-4 bg-foreground text-background text-sm font-medium cursor-pointer"
+        @click="store.refreshTrains()"
       >
         <Icon name="lucide:rotate-ccw" class="size-4" />
         {{ t('status.retry') }}

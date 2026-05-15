@@ -22,9 +22,9 @@ onUnmounted(() => {
   <Transition name="fade">
     <button
       v-if="isVisible"
-      @click="scrollToTop"
       class="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 size-11 flex items-center justify-center bg-foreground text-background z-50 cursor-pointer hover:opacity-90 transition-opacity"
       aria-label="Back to top"
+      @click="scrollToTop"
     >
       <Icon name="lucide:arrow-up" class="size-5" />
     </button>

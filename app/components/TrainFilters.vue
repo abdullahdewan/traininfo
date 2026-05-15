@@ -14,13 +14,13 @@ const items = [
     <button
       v-for="item in items"
       :key="item.value"
-      @click="model = item.value"
       class="px-4 h-7 text-xs font-medium transition-colors cursor-pointer"
       :class="
         model === item.value
           ? 'bg-foreground text-background'
           : 'text-muted-foreground hover:text-foreground'
       "
+      @click="model = item.value"
     >
       {{ item.label }}
     </button>

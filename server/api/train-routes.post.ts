@@ -1,32 +1,35 @@
 interface RouteStation {
-  city: string
-  arrival_time: string | null
-  departure_time: string | null
-  halt: string | null
-  duration: string | null
+  city: string;
+  arrival_time: string | null;
+  departure_time: string | null;
+  halt: string | null;
+  duration: string | null;
 }
 
 interface RouteResponse {
   data: {
-    days: string[]
-    routes: RouteStation[]
-    total_duration: string
-    train_name: string
-  }
-  extra: { hash: string }
+    days: string[];
+    routes: RouteStation[];
+    total_duration: string;
+    train_name: string;
+  };
+  extra: { hash: string };
 }
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
+  const body = await readBody(event);
 
   if (!body?.model) {
-    throw createError({ statusCode: 400, message: 'model is required' })
+    throw createError({ statusCode: 400, message: 'model is required' });
   }
 
-  const response = await $fetch<RouteResponse>('https://railspaapi.shohoz.com/v1.0/web/train-routes', {
-    method: 'POST',
-    body: { model: body.model },
-  })
+  const response = await $fetch<RouteResponse>(
+    'https://railspaapi.shohoz.com/v1.0/web/train-routes',
+    {
+      method: 'POST',
+      body: { model: body.model },
+    }
+  );
 
   return {
     trainName: response.data.train_name,
@@ -39,5 +42,5 @@ export default defineEventHandler(async (event) => {
       halt: r.halt,
       duration: r.duration,
     })),
-  }
-})
+  };
+});

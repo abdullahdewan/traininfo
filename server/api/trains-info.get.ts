@@ -1,24 +1,24 @@
 interface ShohozTrain {
-  train_number: string
-  origin_city: string
-  destination_city: string
-  opening_time: string
-  zone: 'EAST' | 'WEST'
+  train_number: string;
+  origin_city: string;
+  destination_city: string;
+  opening_time: string;
+  zone: 'EAST' | 'WEST';
 }
 
 interface ShohozTrainName {
-  model: string
-  name: string
+  model: string;
+  name: string;
 }
 
 interface ShohozTrainResponse {
-  data: { trains: ShohozTrain[] }
-  extra: { hash: string }
+  data: { trains: ShohozTrain[] };
+  extra: { hash: string };
 }
 
 interface ShohozHandshakeResponse {
-  data: { train_names: ShohozTrainName[] }
-  extra: { hash: string }
+  data: { train_names: ShohozTrainName[] };
+  extra: { hash: string };
 }
 
 export default defineEventHandler(async () => {
@@ -28,11 +28,9 @@ export default defineEventHandler(async () => {
       method: 'POST',
       body: {},
     }),
-  ])
+  ]);
 
-  const trainNamesMap = new Map(
-    handshakeResponse.data.train_names.map((t) => [t.model, t.name])
-  )
+  const trainNamesMap = new Map(handshakeResponse.data.train_names.map((t) => [t.model, t.name]));
 
   return trainsResponse.data.trains.map((train) => ({
     number: train.train_number,
@@ -42,5 +40,5 @@ export default defineEventHandler(async () => {
     route: `${train.origin_city.replace(/_/g, ' ')} → ${train.destination_city.replace(/_/g, ' ')}`,
     openingTime: train.opening_time,
     zone: train.zone,
-  }))
-})
+  }));
+});

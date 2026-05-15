@@ -47,16 +47,16 @@ const switchLabel = computed(() => (locale.value === 'bn' ? 'EN' : 'বাংল
 
         <div class="flex items-center gap-1">
           <button
-            @click="toggle"
             class="inline-flex items-center justify-center w-9 h-9 text-muted-foreground hover:text-foreground cursor-pointer"
+            @click="toggle"
           >
             <Icon v-if="colorMode === 'dark'" name="lucide:moon" class="size-[18px]" />
             <Icon v-else-if="colorMode === 'light'" name="lucide:sun" class="size-[18px]" />
             <Icon v-else name="lucide:monitor" class="size-[18px]" />
           </button>
           <button
-            @click="setLocale(switchLocale)"
             class="inline-flex items-center justify-center h-9 px-3 text-muted-foreground hover:text-foreground text-xs font-semibold cursor-pointer"
+            @click="setLocale(switchLocale)"
           >
             {{ switchLabel }}
           </button>

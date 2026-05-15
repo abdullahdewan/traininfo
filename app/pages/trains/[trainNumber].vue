@@ -21,6 +21,18 @@ useHead({
   title: () => (train.value ? `${train.value.name} - ${train.value.destination}` : t('nav.title')),
   htmlAttrs: { lang: locale.value },
 });
+
+useSeoMeta({
+  ogImage: '/og-image.webp',
+  twitterCard: 'summary_large_image',
+  twitterImage: '/og-image.webp',
+  ogTitle: () =>
+    train.value ? `${train.value.name} - ${train.value.destination}` : t('nav.title'),
+  ogDescription: () => (train.value ? t('nav.subtitle') : ''),
+  twitterTitle: () =>
+    train.value ? `${train.value.name} - ${train.value.destination}` : t('nav.title'),
+  twitterDescription: () => (train.value ? t('nav.subtitle') : ''),
+});
 </script>
 
 <template>

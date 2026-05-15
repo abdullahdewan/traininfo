@@ -15,6 +15,7 @@ GET /all-trains/info
 Returns every train with origin, destination, zone, and booking opening time.
 
 **Response:**
+
 ```json
 {
   "data": {
@@ -34,15 +35,16 @@ Returns every train with origin, destination, zone, and booking opening time.
 
 **Fields:**
 
-| Field | Type | Description |
-|---|---|---|
-| `train_number` | string | Unique train ID |
-| `origin_city` | string | Departure city (underscores for multi-word: `Cox's_Bazar`) |
-| `destination_city` | string | Arrival city |
-| `opening_time` | `HH:MM:SS` | Booking opens at this time (not departure). EAST=14:00, WEST=08:00 |
-| `zone` | `EAST` \| `WEST` | Railway zone |
+| Field              | Type             | Description                                                        |
+| ------------------ | ---------------- | ------------------------------------------------------------------ |
+| `train_number`     | string           | Unique train ID                                                    |
+| `origin_city`      | string           | Departure city (underscores for multi-word: `Cox's_Bazar`)         |
+| `destination_city` | string           | Arrival city                                                       |
+| `opening_time`     | `HH:MM:SS`       | Booking opens at this time (not departure). EAST=14:00, WEST=08:00 |
+| `zone`             | `EAST` \| `WEST` | Railway zone                                                       |
 
 **Notes:**
+
 - Both directions listed separately (e.g., 701 Chattogram→Dhaka, 702 Dhaka→Chattogram)
 - Train numbers range: `01-04`, `41-42`, `57-58`, `77-78`, `109-110`, `701-828`
 - 185+ trains total
@@ -60,11 +62,13 @@ Body: { "model": "<train_number>" }
 Returns full station-by-station schedule for a specific train number.
 
 **Request:**
+
 ```json
 { "model": "01" }
 ```
 
 **Response:**
+
 ```json
 {
   "data": {
@@ -101,18 +105,19 @@ Returns full station-by-station schedule for a specific train number.
 
 **Fields:**
 
-| Field | Type | Description |
-|---|---|---|
-| `train_name` | string | Full name with number e.g. `SUBORNO EXPRESS (701)` |
-| `days` | string[] | Operating days (3-letter abbreviations) |
-| `total_duration` | `HH:MM` | Total journey time |
-| `routes[].city` | string | Station/city name |
-| `routes[].arrival_time` | string \| null | Arrival time at this station |
-| `routes[].departure_time` | string \| null | Departure from this station |
-| `routes[].halt` | string \| null | Halt duration in minutes (e.g. `"03"`) or `"---"` for pass-through |
-| `routes[].duration` | string \| null | Duration from previous station (`HH:MM`) or `"---"` |
+| Field                     | Type           | Description                                                        |
+| ------------------------- | -------------- | ------------------------------------------------------------------ |
+| `train_name`              | string         | Full name with number e.g. `SUBORNO EXPRESS (701)`                 |
+| `days`                    | string[]       | Operating days (3-letter abbreviations)                            |
+| `total_duration`          | `HH:MM`        | Total journey time                                                 |
+| `routes[].city`           | string         | Station/city name                                                  |
+| `routes[].arrival_time`   | string \| null | Arrival time at this station                                       |
+| `routes[].departure_time` | string \| null | Departure from this station                                        |
+| `routes[].halt`           | string \| null | Halt duration in minutes (e.g. `"03"`) or `"---"` for pass-through |
+| `routes[].duration`       | string \| null | Duration from previous station (`HH:MM`) or `"---"`                |
 
 **Notes:**
+
 - First station has `departure_time` only (no arrival)
 - Last station has `arrival_time` only (no departure)
 - `halt: "---"` = train passes through without stopping
@@ -131,6 +136,7 @@ Body: {}
 Returns configuration data including a list of all train names.
 
 **Response:**
+
 ```json
 {
   "data": {
@@ -147,12 +153,13 @@ Returns configuration data including a list of all train names.
 
 **Fields:**
 
-| Field | Type | Description |
-|---|---|---|
-| `train_names[].model` | string | Train number |
-| `train_names[].name` | string | Full train name e.g. `RANGPUR EXPRESS (771)` |
+| Field                 | Type   | Description                                  |
+| --------------------- | ------ | -------------------------------------------- |
+| `train_names[].model` | string | Train number                                 |
+| `train_names[].name`  | string | Full train name e.g. `RANGPUR EXPRESS (771)` |
 
 **Notes:**
+
 - Use this endpoint to get train names for all trains at once
 - Also returns cities, payment methods, and other configuration
 - No auth required

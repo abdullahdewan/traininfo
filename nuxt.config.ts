@@ -11,15 +11,13 @@ export default defineNuxtConfig({
     },
   },
 
-
-
   modules: [
     '@nuxt/eslint',
     '@nuxt/icon',
     '@nuxtjs/device',
-    // '@nuxtjs/seo',
+    '@nuxtjs/seo',
     '@pinia/nuxt',
-    '@nuxtjs/i18n'
+    '@nuxtjs/i18n',
   ],
 
   i18n: {
@@ -45,6 +43,12 @@ export default defineNuxtConfig({
   app: {
     head: {
       titleTemplate: '%s',
+      link: [
+        { rel: 'manifest', href: '/manifest.json' },
+        { rel: 'apple-touch-icon', href: '/icons/icon-192x192.png' },
+        { rel: 'icon', type: 'image/webp', href: '/og-image.webp' },
+      ],
+      meta: [{ name: 'theme-color', content: '#000000' }],
     },
   },
-})
+});
