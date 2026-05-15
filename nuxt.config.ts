@@ -18,6 +18,7 @@ export default defineNuxtConfig({
     '@nuxtjs/seo',
     '@pinia/nuxt',
     '@nuxtjs/i18n',
+    '@vite-pwa/nuxt',
   ],
 
   i18n: {
@@ -44,11 +45,34 @@ export default defineNuxtConfig({
     head: {
       titleTemplate: '%s',
       link: [
-        { rel: 'manifest', href: '/manifest.json' },
         { rel: 'apple-touch-icon', href: '/icons/icon-192x192.png' },
-        { rel: 'icon', type: 'image/webp', href: '/og-image.webp' },
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
       ],
       meta: [{ name: 'theme-color', content: '#000000' }],
+    },
+  },
+
+  pwa: {
+    registerType: 'autoUpdate',
+    manifest: {
+      name: 'Train Info',
+      short_name: 'Train Info',
+      description: 'Train Info - A third-party Bangladesh Railway Time Table Platform',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      orientation: 'any',
+      background_color: '#ffffff',
+      theme_color: '#000000',
+    },
+    workbox: {
+      globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
+    },
+    client: {
+      installPrompt: true,
+    },
+    devOptions: {
+      enabled: false,
     },
   },
 });

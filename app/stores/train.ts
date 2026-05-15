@@ -26,6 +26,7 @@ export interface TrainSchedule {
 }
 
 const CACHE_KEY = 'trains_cache';
+const SCHEDULE_CACHE_KEY = 'schedule_cache';
 const CACHE_DURATION = 24 * 60 * 60 * 1000;
 
 interface CacheData {
@@ -68,6 +69,36 @@ export const useTrainStore = defineStore('train', () => {
     return Date.now() - cache.timestamp < CACHE_DURATION;
   }
 
+  function loadScheduleCache(trainNumber: string): TrainSchedule | null {
+    if (import.meta.client) {
+      try {
+        const raw = localStorage.getItem(`${SCHEDULE_CACHE_KEY}:${trainNumber}`);
+        if (raw) {
+          const cached = JSON.parse(raw);
+          if (Date.now() - cached.timestamp < CACHE_DURATION) {
+            return cached.data;
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    return null;
+  }
+
+  function saveScheduleCache(trainNumber: string, data: TrainSchedule) {
+    if (import.meta.client) {
+      try {
+        localStorage.setItem(
+          `${SCHEDULE_CACHE_KEY}:${trainNumber}`,
+          JSON.stringify({ timestamp: Date.now(), data })
+        );
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
   async function fetchTrains(force = false) {
     if (!force) {
       const cached = loadCache();
@@ -94,6 +125,12 @@ export const useTrainStore = defineStore('train', () => {
   }
 
   async function fetchSchedule(trainNumber: string) {
+    const cached = loadScheduleCache(trainNumber);
+    if (cached) {
+      schedule.value = cached;
+      return;
+    }
+
     scheduleLoading.value = true;
     schedule.value = null;
     try {
@@ -102,6 +139,7 @@ export const useTrainStore = defineStore('train', () => {
         body: { model: trainNumber },
       });
       schedule.value = data;
+      saveScheduleCache(trainNumber, data);
     } catch (e) {
       console.error(e);
     } finally {

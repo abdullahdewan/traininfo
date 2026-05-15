@@ -41,7 +41,15 @@
   "status": {
     "loading": "Loading train information...",
     "error": "Failed to load train information. Please try again.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "offToday": "Off Today",
+    "notStarted": "Starts at",
+    "enRoute": "En Route",
+    "arrived": "Completed",
+    "currentStation": "Current Station",
+    "nextStation": "Next Station",
+    "eta": "ETA",
+    "arrivingIn": "arriving in"
   },
   "common": {
     "minute": "min",

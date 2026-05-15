@@ -62,6 +62,7 @@
     "@nuxt/devtools": "^4.0.0-alpha.4",
     "@nuxt/test-utils": "^4.0.3",
     "@trivago/prettier-plugin-sort-imports": "^6.0.2",
+    "@vite-pwa/nuxt": "^1.1.1",
     "@vue/test-utils": "^2.4.10",
     "eslint-config-prettier": "^10.1.8",
     "happy-dom": "^20.9.0",

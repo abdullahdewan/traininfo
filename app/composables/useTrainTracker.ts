@@ -1,0 +1,240 @@
+import type { TrainRoute } from '~/stores/train';
+
+export interface TrainStatus {
+  status: 'off_today' | 'not_started' | 'en_route' | 'arrived';
+  station: string | null;
+  nextStation: string | null;
+  progress: number;
+  eta: string | null;
+  timeUntilNext: string | null;
+}
+
+const DAY_MAP: Record<string, number> = {
+  Sun: 0,
+  Sunday: 0,
+  Mon: 1,
+  Monday: 1,
+  Tue: 2,
+  Tuesday: 2,
+  Wed: 3,
+  Wednesday: 3,
+  Thu: 4,
+  Thursday: 4,
+  Fri: 5,
+  Friday: 5,
+  Sat: 6,
+  Saturday: 6,
+  সোমবার: 1,
+  মঙ্গলবার: 2,
+  বুধবার: 3,
+  বৃহস্পতিবার: 4,
+  শুক্রবার: 5,
+  শনিবার: 6,
+  রবিবার: 0,
+};
+
+function parseTime(time: string | null): Date | null {
+  if (!time || time === '---') return null;
+  const match = time.match(/(\d+):(\d+)\s*(am|pm)/i);
+  if (!match) {
+    const [hh, mm] = time.split(':').map(Number);
+    if (isNaN(hh) || isNaN(mm)) return null;
+    const d = new Date();
+    d.setHours(hh, mm, 0, 0);
+    return d;
+  }
+  let h = parseInt(match[1]);
+  const m = parseInt(match[2]);
+  const ampm = match[3].toLowerCase();
+  if (ampm === 'pm' && h < 12) h += 12;
+  if (ampm === 'am' && h === 12) h = 0;
+  // BST is UTC+6 - convert to UTC equivalent for comparison
+  const d = new Date(Date.UTC(2026, 4, 15, h - 6, m, 0, 0));
+  return d;
+}
+
+function timeDiff(a: Date, b: Date): number {
+  return b.getTime() - a.getTime();
+}
+
+export function useTrainTracker() {
+  function getStatus(routes: TrainRoute[], activeDays: string[]): TrainStatus {
+    if (!activeDays.length) {
+      return {
+        status: 'not_started',
+        station: null,
+        nextStation: null,
+        progress: 0,
+        eta: null,
+        timeUntilNext: null,
+      };
+    }
+
+    const now = new Date();
+    const currentMinute = now.getHours() * 60 + now.getMinutes();
+    const todayNum = now.getDay();
+
+    const activeNums = activeDays.map((d) => DAY_MAP[d]).filter((n) => n !== undefined);
+
+    if (!activeNums.includes(todayNum)) {
+      return {
+        status: 'off_today',
+        station: null,
+        nextStation: null,
+        progress: 0,
+        eta: null,
+        timeUntilNext: null,
+      };
+    }
+
+    const departures = routes
+      .map((r, i) => ({ route: r, index: i }))
+      .filter(({ route }) => route.departureTime && route.departureTime !== '---');
+
+    const firstDeparture = departures[0];
+    const lastArrival = routes[routes.length - 1];
+
+    const firstDepartureTime = parseTime(firstDeparture?.route.departureTime ?? null);
+    const lastArrivalTime = parseTime(lastArrival?.arrivalTime ?? null);
+
+    if (!firstDepartureTime || !lastArrivalTime) {
+      return {
+        status: 'not_started',
+        station: null,
+        nextStation: null,
+        progress: 0,
+        eta: null,
+        timeUntilNext: null,
+      };
+    }
+
+    if (now < firstDepartureTime) {
+      const diffMs = timeDiff(now, firstDepartureTime);
+      const diffMin = Math.floor(diffMs / 60000);
+      return {
+        status: 'not_started',
+        station: null,
+        nextStation: firstDeparture.route.city,
+        progress: 0,
+        eta: firstDeparture.route.departureTime,
+        timeUntilNext: `${diffMin} ${diffMin === 1 ? 'min' : 'mins'}`,
+      };
+    }
+
+    if (now >= lastArrivalTime) {
+      return {
+        status: 'arrived',
+        station: lastArrival.city,
+        nextStation: null,
+        progress: 100,
+        eta: null,
+        timeUntilNext: null,
+      };
+    }
+
+    let prevDeparture: Date | null = null;
+    let nextArrival: Date | null = null;
+
+    for (let i = 0; i < routes.length; i++) {
+      const dep = parseTime(routes[i].departureTime);
+      const arr = parseTime(routes[i].arrivalTime);
+
+      if (dep && now >= dep) {
+        prevDeparture = dep;
+      }
+      if (arr && now >= arr && (!nextArrival || arr < nextArrival)) {
+        nextArrival = arr;
+      }
+    }
+
+    const stations: Array<{ city: string; time: Date; isDeparture: boolean; index: number }> = [];
+
+    for (let i = 0; i < routes.length; i++) {
+      const dep = parseTime(routes[i].departureTime);
+      const arr = parseTime(routes[i].arrivalTime);
+      if (dep) stations.push({ city: routes[i].city, time: dep, isDeparture: true, index: i });
+      if (arr && arr.getTime() !== dep?.getTime()) {
+        stations.push({ city: routes[i].city, time: arr, isDeparture: false, index: i });
+      }
+    }
+
+    stations.sort((a, b) => a.time.getTime() - b.time.getTime());
+
+    const firstTime = stations[0]?.time.getTime();
+    const lastTime = stations[stations.length - 1]?.time.getTime();
+    const totalDuration = lastTime - firstTime;
+
+    let currentStation: string | null = null;
+    let nextStation: string | null = null;
+    let progress = 0;
+
+    for (let i = 0; i < stations.length; i++) {
+      if (now < stations[i].time) {
+        nextStation = stations[i].city;
+        if (i > 0) currentStation = stations[i - 1].city;
+        if (i > 0 && stations[i].time > stations[i - 1].time) {
+          const segmentStart = stations[i - 1].time.getTime();
+          const segmentEnd = stations[i].time.getTime();
+          const passedDuration = segmentStart - firstTime;
+          const currentDuration = now.getTime() - firstTime;
+          progress = Math.min(100, Math.round((currentDuration / totalDuration) * 100));
+          const _segmentProgress = Math.min(
+            100,
+            ((now.getTime() - segmentStart) / (segmentEnd - segmentStart)) * 100
+          );
+          void _segmentProgress;
+        } else if (i === 0) {
+          progress = 0;
+        }
+        break;
+      }
+      currentStation = stations[i].city;
+    }
+
+    if (!currentStation && stations.length) {
+      currentStation = stations[stations.length - 1].city;
+      progress = 100;
+    }
+
+    if (currentStation && stations.length > 1) {
+      const elapsed = now.getTime() - firstTime;
+      progress = Math.min(100, Math.round((elapsed / totalDuration) * 100));
+    }
+
+    const nextIdx = stations.findIndex((s) => now < s.time);
+    const eta =
+      nextIdx >= 0
+        ? stations[nextIdx].time.toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZone: 'Asia/Dhaka',
+          })
+        : null;
+
+    let timeUntilNext: string | null = null;
+    if (nextStation) {
+      const nextTime = stations.find((s) => s.city === nextStation)?.time;
+      if (nextTime) {
+        const diffMs = nextTime.getTime() - now.getTime();
+        const diffMin = Math.floor(diffMs / 60000);
+        if (diffMin >= 60) {
+          const h = Math.floor(diffMin / 60);
+          timeUntilNext = `${h}h ${diffMin % 60}m`;
+        } else {
+          timeUntilNext = `${diffMin} min`;
+        }
+      }
+    }
+
+    return {
+      status: 'en_route',
+      station: currentStation,
+      nextStation,
+      progress,
+      eta,
+      timeUntilNext,
+    };
+  }
+
+  return { getStatus };
+}
