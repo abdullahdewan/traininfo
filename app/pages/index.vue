@@ -60,68 +60,99 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl px-4 py-10 sm:py-16">
-    <div class="text-center mb-10">
-      <h1 class="text-4xl sm:text-5xl font-bold tracking-tight mb-2">{{ t('nav.title') }}</h1>
-      <p class="text-muted-foreground text-base sm:text-lg">{{ t('nav.subtitle') }}</p>
+  <div class="mx-auto max-w-6xl px-4 py-8 sm:py-12 flex-1 flex flex-col justify-start">
+    <!-- Banner Panel -->
+    <div class="border-2 border-foreground p-6 sm:p-8 mb-10 bg-card text-center relative overflow-hidden select-none">
+      <!-- Decorative bracket corners -->
+      <div class="absolute top-1.5 left-1.5 text-[8px] font-mono text-muted-foreground/60">[SYS_INIT_OK]</div>
+      <div class="absolute top-1.5 right-1.5 text-[8px] font-mono text-muted-foreground/60">[LOCAL_TZ_SYNC]</div>
+      <div class="absolute bottom-1.5 left-1.5 text-[8px] font-mono text-muted-foreground/60">© {{ new Date().getFullYear() }}</div>
+      <div class="absolute bottom-1.5 right-1.5 text-[8px] font-mono text-muted-foreground/60">// DEWAN_LABS</div>
+
+      <div class="inline-flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground uppercase tracking-widest mb-2">
+        <Icon name="lucide:terminal" class="size-3" />
+        BANGLADESH RAILWAY TELEMETRY FEED
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tighter uppercase mb-2">
+        {{ t('nav.title') }}
+      </h1>
+      <p class="text-sm font-mono text-muted-foreground max-w-md mx-auto leading-relaxed">
+        {{ t('nav.subtitle') }} — Live status monitoring, scheduling lookup, and timezone-aligned en-route predictions.
+      </p>
     </div>
 
-    <div class="max-w-xl mx-auto mb-10 space-y-4">
-      <div class="relative flex items-center">
-        <Icon
-          name="lucide:search"
-          class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none"
-        />
+    <!-- Telemetry Shell Search -->
+    <div class="max-w-2xl mx-auto w-full mb-10 space-y-4 font-mono">
+      <div class="relative flex items-center border border-foreground bg-card">
+        <span class="pl-3.5 pr-2 text-foreground font-bold select-none text-sm">></span>
         <input
           v-model="searchQuery"
           type="text"
           :placeholder="t('search.placeholder')"
-          class="w-full h-11 pl-10 pr-10 bg-transparent border-b border-border text-sm focus:outline-none focus:border-foreground transition-colors"
+          class="w-full h-12 bg-transparent text-sm focus:outline-none placeholder:text-muted-foreground/70"
         />
         <button
           v-if="searchQuery"
-          class="absolute right-2 top-1/2 -translate-y-1/2 h-8 px-2 text-muted-foreground hover:text-foreground cursor-pointer"
+          class="h-12 px-3.5 text-muted-foreground hover:text-foreground cursor-pointer flex items-center justify-center transition-colors"
           @click="searchQuery = ''"
         >
           <Icon name="lucide:x" class="size-4" />
         </button>
-        <Icon
+        <div
           v-else-if="store.loading || isSearching"
-          name="lucide:loader-2"
-          class="absolute right-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground animate-spin pointer-events-none"
-        />
+          class="pr-3.5 flex items-center justify-center pointer-events-none"
+        >
+          <Icon
+            name="lucide:loader-2"
+            class="size-4 text-muted-foreground animate-spin"
+          />
+        </div>
       </div>
 
-      <div class="flex items-center justify-center gap-2 flex-wrap">
-        <TrainFilters v-model="zoneFilter" />
-        <span v-if="!store.loading" class="text-xs text-muted-foreground ml-2 font-medium">
-          {{ filteredTrains.length }} {{ t('search.results') }}
-        </span>
+      <!-- Controls Panel -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 p-3 border border-border bg-muted/20">
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider select-none">Zone:</span>
+          <TrainFilters v-model="zoneFilter" />
+        </div>
+        <div class="text-[11px] text-muted-foreground uppercase tracking-wide">
+          <template v-if="!store.loading">
+            [ <span class="text-foreground font-bold">{{ filteredTrains.length }}</span> {{ t('search.results') }} ]
+          </template>
+          <template v-else>
+            [ SYNCING... ]
+          </template>
+        </div>
       </div>
     </div>
 
+    <!-- Grid Layout / Results -->
     <div
       v-if="store.loading"
       class="grid gap-0 sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-border"
     >
       <div v-for="i in 6" :key="i" class="border-r border-b border-border">
-        <div class="p-5">
-          <div class="flex gap-2 mb-3">
-            <div class="h-5 w-14 bg-muted"></div>
-            <div class="h-5 w-12 bg-muted"></div>
+        <div class="p-6 space-y-4">
+          <div class="flex gap-2 items-center justify-between">
+            <div class="h-5 w-14 bg-muted animate-pulse"></div>
+            <div class="h-4 w-10 bg-muted animate-pulse"></div>
           </div>
-          <div class="h-5 w-3/4 bg-muted mb-2"></div>
-          <div class="h-4 w-1/2 bg-muted"></div>
+          <div class="h-6 w-3/4 bg-muted animate-pulse"></div>
+          <div class="h-4 w-1/2 bg-muted animate-pulse"></div>
+          <div class="pt-3 border-t border-border/40 flex justify-between">
+            <div class="h-4 w-20 bg-muted animate-pulse"></div>
+            <div class="h-4 w-8 bg-muted animate-pulse"></div>
+          </div>
         </div>
       </div>
     </div>
 
-    <div v-else-if="store.error" class="max-w-md mx-auto text-center py-16 border border-border">
-      <Icon name="lucide:alert-circle" class="size-10 mx-auto mb-4" />
-      <h3 class="text-lg font-semibold mb-2">{{ t('status.error') }}</h3>
-      <p class="text-sm text-muted-foreground mb-4">Unable to load train data. Please try again.</p>
+    <div v-else-if="store.error" class="max-w-md mx-auto text-center py-16 border-2 border-dashed border-border p-8">
+      <Icon name="lucide:alert-circle" class="size-10 mx-auto mb-4 text-destructive" />
+      <h3 class="text-lg font-bold uppercase mb-2">{{ t('status.error') }}</h3>
+      <p class="text-sm text-muted-foreground mb-6 font-mono">CONNECTION TO TRAIN SERVER FAILURE</p>
       <button
-        class="inline-flex items-center gap-2 h-10 px-4 bg-foreground text-background text-sm font-medium cursor-pointer"
+        class="inline-flex items-center gap-2 h-11 px-6 bg-foreground text-background text-sm font-bold cursor-pointer hover:bg-muted-foreground transition-colors"
         @click="store.refreshTrains()"
       >
         <Icon name="lucide:rotate-ccw" class="size-4" />
@@ -129,12 +160,12 @@ onMounted(() => {
       </button>
     </div>
 
-    <div v-else-if="!filteredTrains.length" class="text-center py-16">
+    <div v-else-if="!filteredTrains.length" class="text-center py-20 border border-dashed border-border bg-muted/5">
       <Icon name="lucide:search-x" class="size-10 text-muted-foreground/50 mx-auto mb-4" />
-      <p class="text-muted-foreground">{{ t('search.noResults') }}</p>
+      <p class="text-muted-foreground font-mono text-sm uppercase">[ NO RECORDS FOUND FOR QUERY ]</p>
     </div>
 
-    <div v-else class="grid gap-0 sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-border">
+    <div v-else class="grid gap-0 sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-border bg-card">
       <TrainCard v-for="train in filteredTrains" :key="train.number" :train="train" />
     </div>
   </div>

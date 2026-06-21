@@ -21,7 +21,7 @@
     "origin": "Origin",
     "destination": "Destination",
     "zone": "Zone",
-    "openingTime": "Booking Opens",
+    "openingTime": "Departure Time",
     "schedule": "Schedule",
     "days": "Operating Days",
     "totalDuration": "Total Duration",
@@ -58,6 +58,8 @@
     "hours": "hrs"
   },
   "footer": {
-    "bookTicket": "Book Ticket"
+    "bookTicket": "Book Ticket",
+    "reportBug": "Report Bug",
+    "contribute": "Contribute"
   }
 }

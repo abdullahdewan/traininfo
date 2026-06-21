@@ -10,14 +10,14 @@ const items = [
 </script>
 
 <template>
-  <div class="inline-flex items-center h-9 px-1 border border-border">
+  <div class="inline-flex items-center h-8 p-0.5 border border-foreground bg-background font-mono">
     <button
       v-for="item in items"
       :key="item.value"
-      class="px-4 h-7 text-xs font-medium transition-colors cursor-pointer"
+      class="px-3 h-6 text-[10px] font-bold uppercase transition-colors cursor-pointer"
       :class="
         model === item.value
-          ? 'bg-foreground text-background'
+          ? 'bg-foreground text-background font-black'
           : 'text-muted-foreground hover:text-foreground'
       "
       @click="model = item.value"

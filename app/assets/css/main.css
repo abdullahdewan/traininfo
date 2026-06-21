@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: 'Hind Siliguri', 'Inter', sans-serif;
+  --font-sans: 'Hind Siliguri', 'IosevkaCharon', sans-serif;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -117,8 +117,8 @@
 
 @layer base {
   @font-face {
-    font-family: 'Inter';
-    src: url('@/assets/fonts/Inter.ttf') format('truetype');
+    font-family: 'IosevkaCharon';
+    src: url('@/assets/fonts/IosevkaCharon.ttf') format('truetype');
   }
 
   @font-face {
@@ -136,24 +136,24 @@
     -moz-osx-font-smoothing: grayscale;
   }
   :lang(bn) {
-    font-family: 'Hind Siliguri', sans-serif;
+    font-family: 'IosevkaCharon', 'Hind Siliguri', sans-serif;
     font-feature-settings:
       'liga' 1,
       'kern' 1;
     -webkit-font-smoothing: antialiased;
   }
   :lang(en) {
-    font-family: 'Inter', sans-serif;
+    font-family: 'IosevkaCharon', sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   [data-locale='bn'] {
-    font-family: 'Hind Siliguri', sans-serif;
+    font-family: 'IosevkaCharon', 'Hind Siliguri', sans-serif;
     font-feature-settings:
       'liga' 1,
       'kern' 1;
   }
   [data-locale='en'] {
-    font-family: 'Inter', sans-serif;
+    font-family: 'IosevkaCharon', sans-serif;
   }
 }
 

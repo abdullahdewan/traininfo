@@ -21,7 +21,7 @@
     "origin": "উৎস",
     "destination": "গন্তব্য",
     "zone": "জোন",
-    "openingTime": "বুকিং শুরু",
+    "openingTime": "ছাড়ার সময়",
     "schedule": "সময়সূচী",
     "days": "পরিচালনার দিন",
     "totalDuration": "মোট সময়",
@@ -58,6 +58,8 @@
     "hours": "ঘন্টা"
   },
   "footer": {
-    "bookTicket": "টিকিট বুক করুন"
+    "bookTicket": "টিকিট বুক করুন",
+    "reportBug": "বাগ রিপোর্ট করুন",
+    "contribute": "অবদান রাখুন"
   }
 }

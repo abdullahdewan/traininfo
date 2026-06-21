@@ -9,9 +9,11 @@ const locale = useI18n().locale;
 const trainNumber = route.params.trainNumber as string;
 
 const train = computed(() => store.trains.find((tr) => tr.number === trainNumber));
-const { getStatus } = useTrainTracker();
+const { getStatus, formatLocalTime } = useTrainTracker();
 
+const isMounted = ref(false);
 onMounted(async () => {
+  isMounted.value = true;
   if (!store.trains.length) {
     await store.fetchTrains();
   }
@@ -27,6 +29,38 @@ const status = computed(() => {
   return getStatus(store.schedule.routes, activeDays.value);
 });
 
+const formattedEta = computed(() => {
+  if (!status.value || !status.value.eta) return '';
+  const date = status.value.eta instanceof Date ? status.value.eta : new Date(status.value.eta);
+  if (isNaN(date.getTime())) return String(status.value.eta);
+  
+  if (!isMounted.value) {
+    return date.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Dhaka'
+    }) + ' BST';
+  }
+  
+  const formatted = date.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  
+  let tz = '';
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(date);
+    const tzPart = parts.find(p => p.type === 'timeZoneName');
+    tz = tzPart ? tzPart.value : '';
+  } catch (e) {
+    const offset = -date.getTimezoneOffset();
+    const sign = offset >= 0 ? '+' : '-';
+    const offsetHrs = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
+    tz = `GMT${sign}${offsetHrs}`;
+  }
+  return `${formatted} ${tz}`;
+});
+
 const statusLabel = computed(() => {
   const s = status.value;
   if (!s) return '';
@@ -34,7 +68,7 @@ const statusLabel = computed(() => {
     case 'off_today':
       return t('status.offToday');
     case 'not_started':
-      return `${t('status.notStarted')} ${s.eta}`;
+      return `${t('status.notStarted')} ${formattedEta.value}`;
     case 'en_route':
       return t('status.enRoute');
     case 'arrived':
@@ -47,13 +81,13 @@ const statusClass = computed(() => {
   if (!s) return '';
   switch (s.status) {
     case 'off_today':
-      return 'bg-muted text-muted-foreground';
+      return 'bg-muted/30 text-muted-foreground border border-border';
     case 'not_started':
-      return 'bg-blue-50 border-blue-200 text-blue-800 dark:bg-blue-950 dark:border-blue-900 dark:text-blue-300';
+      return 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30';
     case 'en_route':
-      return 'bg-foreground text-background';
+      return 'bg-foreground text-background border border-foreground';
     case 'arrived':
-      return 'bg-green-600 text-white';
+      return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
   }
 });
 
@@ -91,149 +125,171 @@ useSeoMeta({
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl px-4 py-8 sm:py-10">
+  <div class="mx-auto max-w-3xl px-4 py-8 sm:py-10 flex-1 flex flex-col justify-start font-mono">
+    <!-- Back to List button -->
     <NuxtLink
       to="/"
-      class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-8 group"
+      class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors mb-6 group cursor-pointer"
     >
-      <Icon name="lucide:arrow-left" class="size-4" />
-      <span class="font-medium">{{ t('train.backToList') }}</span>
+      <span>[← BACK TO FEED]</span>
     </NuxtLink>
 
-    <div v-if="train" class="mb-8">
-      <div class="flex items-center gap-2 mb-3 flex-wrap">
-        <span class="text-sm font-bold tracking-tight"> #{{ train.number }} </span>
+    <!-- Train Detail Header Card -->
+    <div v-if="train" class="border-2 border-foreground p-6 mb-6 bg-card relative overflow-hidden">
+      <!-- Decorative bracket corners -->
+      <div class="absolute top-1 right-1.5 text-[8px] text-muted-foreground/60">[DATABASE_RECORD]</div>
+      <div class="absolute bottom-1 right-1.5 text-[8px] text-muted-foreground/60">// CODE_{{ train.number }}</div>
+
+      <div class="flex items-center gap-3 mb-3 flex-wrap">
+        <span class="text-xs font-bold bg-foreground text-background px-1.5 py-0.5 border border-foreground select-none">
+          #{{ train.number }}
+        </span>
         <span
-          class="text-xs font-semibold uppercase tracking-wider"
-          :class="isEast ? 'text-amber-700' : 'text-sky-700'"
+          class="text-xs font-bold uppercase tracking-wider"
+          :class="isEast ? 'text-amber-600 dark:text-amber-400' : 'text-sky-600 dark:text-sky-400'"
         >
-          {{ isEast ? t('zone.east') : t('zone.west') }}
+          {{ isEast ? t('zone.east') : t('zone.west') }} ZONE
         </span>
       </div>
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
+      
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight uppercase mb-3 text-foreground">
         {{ store.schedule?.trainName || train.name }}
-        <span class="text-muted-foreground mx-2">-</span>
-        {{ train.destination }}
       </h1>
-      <p class="text-sm text-muted-foreground flex items-center gap-2">
-        <Icon name="lucide:clock" class="size-4" />
-        {{ t('train.openingTime') }}: {{ train.openingTime.slice(0, 5) }}
-      </p>
+      
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground border-t border-border/60 pt-3">
+        <span class="inline-flex items-center gap-1.5">
+          <Icon name="lucide:arrow-right-left" class="size-4 text-foreground" />
+          {{ train.origin }} &rarr; {{ train.destination }}
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <Icon name="lucide:clock" class="size-4 text-foreground" />
+          {{ t('train.openingTime') }}: {{ formatLocalTime(train.openingTime, isMounted) }}
+        </span>
+      </div>
     </div>
 
+    <!-- Live Telemetry Status Box -->
     <div
       v-if="status"
-      class="border border-border mb-6 p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 transition-all duration-500"
+      class="border-2 border-foreground mb-6 p-5 flex flex-col gap-4 transition-all duration-300"
       :class="statusClass"
     >
-      <div class="flex items-center gap-2.5 shrink-0">
-        <Icon :name="statusIcon" class="size-5" />
-        <span class="text-sm font-bold">{{ statusLabel }}</span>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-current/25 pb-3">
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span class="relative flex size-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" :class="status.status === 'off_today' ? 'bg-muted-foreground' : 'bg-green-400'" />
+            <span class="relative inline-flex rounded-full size-2.5" :class="status.status === 'off_today' ? 'bg-muted-foreground' : 'bg-green-500'" />
+          </span>
+          <span class="text-sm font-black uppercase tracking-wider">{{ statusLabel }}</span>
+        </div>
+
+        <!-- Meta status labels -->
+        <div class="flex items-center gap-4 flex-wrap text-xs font-bold">
+          <template v-if="status.status === 'off_today'">
+            <span>[ SYSTEM OFF-DUTY TODAY ]</span>
+          </template>
+
+          <template v-else-if="status.status === 'not_started'">
+            <div class="flex items-center gap-1.5">
+              <Icon name="lucide:timer" class="size-3.5" />
+              <span>ETA: {{ status.eta }}</span>
+            </div>
+          </template>
+
+          <template v-else-if="status.status === 'en_route'">
+            <div class="flex items-center gap-1.5">
+              <Icon name="lucide:map-pin" class="size-3.5" />
+              <span>AT: {{ status.station }}</span>
+            </div>
+            <div v-if="status.nextStation" class="flex items-center gap-1.5">
+              <Icon name="lucide:arrow-right" class="size-3.5" />
+              <span>NEXT: {{ status.nextStation }} <template v-if="status.timeUntilNext">({{ status.timeUntilNext }})</template></span>
+            </div>
+          </template>
+
+          <template v-else-if="status.status === 'arrived'">
+            <div class="flex items-center gap-1.5">
+              <Icon name="lucide:check" class="size-3.5" />
+              <span>TERMINATED AT {{ status.station }}</span>
+            </div>
+          </template>
+        </div>
       </div>
 
-      <div class="flex items-center gap-4 flex-wrap">
-        <template v-if="status.status === 'off_today'">
-          <span class="text-xs opacity-75">{{ t('status.offToday') }}</span>
-        </template>
-
-        <template v-else-if="status.status === 'not_started'">
-          <div class="flex items-center gap-2">
-            <Icon name="lucide:map-pin" class="size-3.5 opacity-60" />
-            <span class="text-xs">{{ t('status.nextStation') }}: {{ status.nextStation }}</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <Icon name="lucide:timer" class="size-3.5 opacity-60" />
-            <span class="text-xs">{{ t('status.eta') }}: {{ status.eta }}</span>
-          </div>
-        </template>
-
-        <template v-else-if="status.status === 'en_route'">
-          <div class="flex items-center gap-2">
-            <Icon name="lucide:map-pin" class="size-3.5 opacity-60" />
-            <span class="text-xs">
-              <span class="opacity-60">{{ t('status.currentStation') }}:</span>
-              {{ status.station }}
-            </span>
-          </div>
-          <div v-if="status.nextStation" class="flex items-center gap-2">
-            <Icon name="lucide:arrow-right" class="size-3.5 opacity-60" />
-            <span class="text-xs">
-              <span class="opacity-60">{{ t('status.nextStation') }}:</span>
-              {{ status.nextStation }}
-              <span v-if="status.timeUntilNext" class="opacity-75">{{ status.timeUntilNext }}</span>
-            </span>
-          </div>
-
-          <div v-if="status.progress > 0" class="flex items-center gap-2 w-full sm:w-auto">
-            <div class="flex-1 sm:w-32 h-1 bg-black/20 overflow-hidden">
-              <div
-                class="h-full bg-current transition-all duration-1000 ease-linear"
-                :style="{ width: `${status.progress}%` }"
-              />
-            </div>
-            <span class="text-xs font-mono opacity-75">{{ status.progress }}%</span>
-          </div>
-        </template>
-
-        <template v-else-if="status.status === 'arrived'">
-          <div class="flex items-center gap-2">
-            <Icon name="lucide:map-pin" class="size-3.5 opacity-60" />
-            <span class="text-xs">{{ status.station }}</span>
-          </div>
-        </template>
+      <!-- Segmented Block Progress Bar -->
+      <div v-if="status.status === 'en_route' && status.progress > 0" class="flex flex-col gap-2 w-full mt-1">
+        <div class="flex items-center justify-between text-[10px] font-black tracking-wider uppercase">
+          <span>Telemetry Path Progress</span>
+          <span>{{ status.progress }}%</span>
+        </div>
+        <div class="flex gap-[3px] w-full select-none" aria-hidden="true">
+          <div v-for="i in 20" :key="i"
+               class="flex-1 h-3 border border-current transition-colors duration-300"
+               :class="[
+                 i <= Math.round((status.progress / 100) * 20)
+                   ? 'bg-current border-current'
+                   : 'bg-transparent opacity-20'
+               ]"
+          />
+        </div>
       </div>
     </div>
 
-    <div v-if="store.scheduleLoading" class="border border-border">
-      <div class="p-6 border-b border-border">
-        <div class="h-6 w-1/2 bg-muted mb-3"></div>
-        <div class="h-4 w-1/3 bg-muted"></div>
+    <!-- Details / Schedule Sections -->
+    <div v-if="store.scheduleLoading" class="border border-border p-6 space-y-6 bg-card">
+      <div class="space-y-3">
+        <div class="h-6 w-1/3 bg-muted animate-pulse"></div>
+        <div class="h-4 w-2/3 bg-muted animate-pulse"></div>
       </div>
-      <div class="p-6 space-y-4">
-        <div v-for="i in 5" :key="i" class="flex gap-4">
-          <div class="size-8 bg-muted shrink-0"></div>
+      <div class="space-y-4 pt-4 border-t border-border">
+        <div v-for="i in 4" :key="i" class="flex gap-4">
+          <div class="size-8 bg-muted animate-pulse shrink-0"></div>
           <div class="flex-1 space-y-2">
-            <div class="h-4 w-1/3 bg-muted"></div>
-            <div class="h-3 w-2/3 bg-muted"></div>
+            <div class="h-4 w-1/4 bg-muted animate-pulse"></div>
+            <div class="h-3 w-1/2 bg-muted animate-pulse"></div>
           </div>
         </div>
       </div>
     </div>
 
     <template v-else-if="store.schedule">
-      <div class="border border-border mb-4">
-        <div class="p-5 border-b border-border">
-          <h2 class="text-base font-semibold tracking-tight">{{ store.schedule.trainName }}</h2>
-          <div class="flex items-center gap-6 mt-2 text-xs text-muted-foreground flex-wrap">
-            <span class="inline-flex items-center gap-1.5">
-              <Icon name="lucide:calendar-days" class="size-3.5" />
-              <template v-if="store.schedule.days.length === 7">{{ t('train.allDays') }}</template>
-              <template v-else>{{ store.schedule.days.join(', ') }}</template>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <Icon name="lucide:timer" class="size-3.5" />
-              {{ t('train.totalDuration') }}: {{ store.schedule.totalDuration }}
-            </span>
-          </div>
+      <!-- Metadata Matrix table -->
+      <div class="border border-border bg-card divide-y sm:divide-y-0 sm:divide-x divide-border grid grid-cols-1 sm:grid-cols-2 mb-6">
+        <div class="p-4 flex flex-col gap-1.5">
+          <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">[ DAYS OF OPERATION ]</span>
+          <span class="text-xs font-bold text-foreground">
+            <template v-if="store.schedule.days.length === 7">{{ t('train.allDays') }}</template>
+            <template v-else>{{ store.schedule.days.join(', ') }}</template>
+          </span>
+        </div>
+        <div class="p-4 flex flex-col gap-1.5">
+          <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">[ TOTAL TRANSIT DURATION ]</span>
+          <span class="text-xs font-bold text-foreground">
+            {{ store.schedule.totalDuration }}
+          </span>
         </div>
       </div>
 
-      <div class="border border-border">
-        <div class="p-5 border-b border-border">
-          <h2 class="text-base font-semibold flex items-center gap-2">
-            <Icon name="lucide:map-pin" class="size-4" />
+      <!-- Station Guide section -->
+      <div class="border border-border bg-card">
+        <div class="p-4 border-b border-border flex items-center justify-between">
+          <h2 class="text-xs font-extrabold uppercase tracking-widest flex items-center gap-2">
+            <Icon name="lucide:map" class="size-4" />
             {{ t('train.schedule') }}
           </h2>
+          <span class="text-[9px] text-muted-foreground uppercase tracking-wider">
+            [ {{ store.schedule.routes.length }} STOPS TOTAL ]
+          </span>
         </div>
-        <div class="p-5">
+        <div class="p-6">
           <RouteTimeline :routes="store.schedule.routes" :active-days="activeDays" />
         </div>
       </div>
     </template>
 
-    <div v-else-if="!store.scheduleLoading && !store.schedule" class="text-center py-16">
-      <Icon name="lucide:train" class="size-10 text-muted-foreground/50 mx-auto mb-4" />
-      <p class="text-muted-foreground">{{ t('search.noResults') }}</p>
+    <div v-else-if="!store.scheduleLoading && !store.schedule" class="text-center py-16 border border-dashed border-border p-8 bg-muted/5">
+      <Icon name="lucide:alert-triangle" class="size-10 text-muted-foreground/50 mx-auto mb-4" />
+      <p class="text-muted-foreground text-sm uppercase">[ NO TELEMETRY SCHEDULE AVAILABLE ]</p>
     </div>
   </div>
 </template>

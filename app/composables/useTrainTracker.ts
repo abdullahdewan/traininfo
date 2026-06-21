@@ -5,7 +5,7 @@ export interface TrainStatus {
   station: string | null;
   nextStation: string | null;
   progress: number;
-  eta: string | null;
+  eta: Date | string | null;
   timeUntilNext: string | null;
 }
 
@@ -33,24 +33,32 @@ const DAY_MAP: Record<string, number> = {
   রবিবার: 0,
 };
 
-function parseTime(time: string | null): Date | null {
+export function getBDDateParts(now: Date = new Date()) {
+  const bdTime = new Date(now.getTime() + 6 * 60 * 60 * 1000);
+  return {
+    year: bdTime.getUTCFullYear(),
+    month: bdTime.getUTCMonth(),
+    date: bdTime.getUTCDate(),
+  };
+}
+
+export function parseTime(
+  time: string | null,
+  bdDate: { year: number; month: number; date: number } = getBDDateParts()
+): Date | null {
   if (!time || time === '---') return null;
   const match = time.match(/(\d+):(\d+)\s*(am|pm)/i);
   if (!match) {
     const [hh, mm] = time.split(':').map(Number);
     if (isNaN(hh) || isNaN(mm)) return null;
-    const d = new Date();
-    d.setHours(hh, mm, 0, 0);
-    return d;
+    return new Date(Date.UTC(bdDate.year, bdDate.month, bdDate.date, hh - 6, mm, 0, 0));
   }
   let h = parseInt(match[1]);
   const m = parseInt(match[2]);
   const ampm = match[3].toLowerCase();
   if (ampm === 'pm' && h < 12) h += 12;
   if (ampm === 'am' && h === 12) h = 0;
-  // BST is UTC+6 - convert to UTC equivalent for comparison
-  const d = new Date(Date.UTC(2026, 4, 15, h - 6, m, 0, 0));
-  return d;
+  return new Date(Date.UTC(bdDate.year, bdDate.month, bdDate.date, h - 6, m, 0, 0));
 }
 
 function timeDiff(a: Date, b: Date): number {
@@ -71,7 +79,7 @@ export function useTrainTracker() {
     }
 
     const now = new Date();
-    const currentMinute = now.getHours() * 60 + now.getMinutes();
+    const bdDate = getBDDateParts(now);
     const todayNum = now.getDay();
 
     const activeNums = activeDays.map((d) => DAY_MAP[d]).filter((n) => n !== undefined);
@@ -94,8 +102,8 @@ export function useTrainTracker() {
     const firstDeparture = departures[0];
     const lastArrival = routes[routes.length - 1];
 
-    const firstDepartureTime = parseTime(firstDeparture?.route.departureTime ?? null);
-    const lastArrivalTime = parseTime(lastArrival?.arrivalTime ?? null);
+    const firstDepartureTime = parseTime(firstDeparture?.route.departureTime ?? null, bdDate);
+    const lastArrivalTime = parseTime(lastArrival?.arrivalTime ?? null, bdDate);
 
     if (!firstDepartureTime || !lastArrivalTime) {
       return {
@@ -132,26 +140,11 @@ export function useTrainTracker() {
       };
     }
 
-    let prevDeparture: Date | null = null;
-    let nextArrival: Date | null = null;
-
-    for (let i = 0; i < routes.length; i++) {
-      const dep = parseTime(routes[i].departureTime);
-      const arr = parseTime(routes[i].arrivalTime);
-
-      if (dep && now >= dep) {
-        prevDeparture = dep;
-      }
-      if (arr && now >= arr && (!nextArrival || arr < nextArrival)) {
-        nextArrival = arr;
-      }
-    }
-
     const stations: Array<{ city: string; time: Date; isDeparture: boolean; index: number }> = [];
 
     for (let i = 0; i < routes.length; i++) {
-      const dep = parseTime(routes[i].departureTime);
-      const arr = parseTime(routes[i].arrivalTime);
+      const dep = parseTime(routes[i].departureTime, bdDate);
+      const arr = parseTime(routes[i].arrivalTime, bdDate);
       if (dep) stations.push({ city: routes[i].city, time: dep, isDeparture: true, index: i });
       if (arr && arr.getTime() !== dep?.getTime()) {
         stations.push({ city: routes[i].city, time: arr, isDeparture: false, index: i });
@@ -172,20 +165,6 @@ export function useTrainTracker() {
       if (now < stations[i].time) {
         nextStation = stations[i].city;
         if (i > 0) currentStation = stations[i - 1].city;
-        if (i > 0 && stations[i].time > stations[i - 1].time) {
-          const segmentStart = stations[i - 1].time.getTime();
-          const segmentEnd = stations[i].time.getTime();
-          const passedDuration = segmentStart - firstTime;
-          const currentDuration = now.getTime() - firstTime;
-          progress = Math.min(100, Math.round((currentDuration / totalDuration) * 100));
-          const _segmentProgress = Math.min(
-            100,
-            ((now.getTime() - segmentStart) / (segmentEnd - segmentStart)) * 100
-          );
-          void _segmentProgress;
-        } else if (i === 0) {
-          progress = 0;
-        }
         break;
       }
       currentStation = stations[i].city;
@@ -193,7 +172,6 @@ export function useTrainTracker() {
 
     if (!currentStation && stations.length) {
       currentStation = stations[stations.length - 1].city;
-      progress = 100;
     }
 
     if (currentStation && stations.length > 1) {
@@ -202,18 +180,22 @@ export function useTrainTracker() {
     }
 
     const nextIdx = stations.findIndex((s) => now < s.time);
-    const eta =
-      nextIdx >= 0
-        ? stations[nextIdx].time.toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit',
-            timeZone: 'Asia/Dhaka',
-          })
-        : null;
+
+    // If halting at current station, find the next distinct station
+    if (currentStation && nextStation === currentStation && nextIdx >= 0) {
+      const nextDistinct = stations.slice(nextIdx).find((s) => s.city !== currentStation);
+      if (nextDistinct) {
+        nextStation = nextDistinct.city;
+      } else {
+        nextStation = null;
+      }
+    }
+
+    const eta = nextIdx >= 0 ? stations[nextIdx].time : null;
 
     let timeUntilNext: string | null = null;
     if (nextStation) {
-      const nextTime = stations.find((s) => s.city === nextStation)?.time;
+      const nextTime = stations.find((s) => s.city === nextStation && s.time > now)?.time;
       if (nextTime) {
         const diffMs = nextTime.getTime() - now.getTime();
         const diffMin = Math.floor(diffMs / 60000);
@@ -236,5 +218,36 @@ export function useTrainTracker() {
     };
   }
 
-  return { getStatus };
+  function formatLocalTime(
+    timeStr: string | null,
+    isMounted: boolean = true
+  ): string {
+    if (!timeStr || timeStr === '---') return '---';
+    if (!isMounted) {
+      return `${timeStr} BST`;
+    }
+    const date = parseTime(timeStr);
+    if (!date) return timeStr;
+
+    const formatted = date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    let tz = '';
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(date);
+      const tzPart = parts.find(p => p.type === 'timeZoneName');
+      tz = tzPart ? tzPart.value : '';
+    } catch (e) {
+      const offset = -date.getTimezoneOffset();
+      const sign = offset >= 0 ? '+' : '-';
+      const offsetHrs = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
+      tz = `GMT${sign}${offsetHrs}`;
+    }
+
+    return `${formatted} ${tz}`;
+  }
+
+  return { getStatus, parseTime, formatLocalTime };
 }

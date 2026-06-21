@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TrainRoute } from '~/stores/train';
+import { useTrainTracker, parseTime, getBDDateParts } from '~/composables/useTrainTracker';
 
 vi.mock('#app', () => ({ useI18n: vi.fn(() => ({ t: (k: string) => k })) }));
 
@@ -27,158 +28,9 @@ const DAY_MAP: Record<string, number> = {
   রবিবার: 0,
 };
 
-function parseTime(time: string | null): Date | null {
-  if (!time || time === '---') return null;
-  const match = time.match(/(\d+):(\d+)\s*(am|pm)/i);
-  if (!match) {
-    const [hh, mm] = time.split(':').map(Number);
-    if (isNaN(hh) || isNaN(mm)) return null;
-    const now = new Date();
-    now.setHours(hh, mm, 0, 0);
-    return now;
-  }
-  let h = parseInt(match[1]);
-  const m = parseInt(match[2]);
-  const ampm = match[3].toLowerCase();
-  if (ampm === 'pm' && h < 12) h += 12;
-  if (ampm === 'am' && h === 12) h = 0;
-  const now = new Date();
-  now.setHours(h, m, 0, 0);
-  return now;
-}
+const { getStatus } = useTrainTracker();
 
-function getStatus(
-  routes: TrainRoute[],
-  activeDays: string[]
-): {
-  status: 'off_today' | 'not_started' | 'en_route' | 'arrived';
-  station: string | null;
-  nextStation: string | null;
-  progress: number;
-  eta: string | null;
-  timeUntilNext: string | null;
-} {
-  const now = new Date();
-  const todayNum = now.getDay();
-
-  const activeNums = activeDays.map((d) => DAY_MAP[d]).filter((n) => n !== undefined);
-
-  if (!activeNums.includes(todayNum)) {
-    return {
-      status: 'off_today',
-      station: null,
-      nextStation: null,
-      progress: 0,
-      eta: null,
-      timeUntilNext: null,
-    };
-  }
-
-  const departures = routes
-    .map((r, i) => ({ route: r, index: i }))
-    .filter(({ route }) => route.departureTime && route.departureTime !== '---');
-
-  const firstDeparture = departures[0];
-  const lastArrival = routes[routes.length - 1];
-
-  const firstDepartureTime = parseTime(firstDeparture?.route.departureTime ?? null);
-  const lastArrivalTime = parseTime(lastArrival?.arrivalTime ?? null);
-
-  if (!firstDepartureTime || !lastArrivalTime) {
-    return {
-      status: 'not_started',
-      station: null,
-      nextStation: null,
-      progress: 0,
-      eta: null,
-      timeUntilNext: null,
-    };
-  }
-
-  if (now < firstDepartureTime) {
-    return {
-      status: 'not_started',
-      station: null,
-      nextStation: firstDeparture.route.city,
-      progress: 0,
-      eta: firstDeparture.route.departureTime ?? null,
-      timeUntilNext: null,
-    };
-  }
-
-  if (now >= lastArrivalTime) {
-    return {
-      status: 'arrived',
-      station: lastArrival.city,
-      nextStation: null,
-      progress: 100,
-      eta: null,
-      timeUntilNext: null,
-    };
-  }
-
-  const stations: Array<{ city: string; time: Date; isDeparture: boolean; index: number }> = [];
-
-  for (let i = 0; i < routes.length; i++) {
-    const dep = parseTime(routes[i].departureTime);
-    const arr = parseTime(routes[i].arrivalTime);
-    if (dep) stations.push({ city: routes[i].city, time: dep, isDeparture: true, index: i });
-    if (arr && arr.getTime() !== dep?.getTime()) {
-      stations.push({ city: routes[i].city, time: arr, isDeparture: false, index: i });
-    }
-  }
-
-  stations.sort((a, b) => a.time.getTime() - b.time.getTime());
-
-  let currentStation: string | null = null;
-  let nextStation: string | null = null;
-  let progress = 0;
-
-  for (let i = 0; i < stations.length; i++) {
-    if (now < stations[i].time) {
-      nextStation = stations[i].city;
-      if (i > 0) currentStation = stations[i - 1].city;
-      if (i > 0 && stations[i].time > stations[i - 1].time) {
-        const segmentStart = stations[i - 1].time.getTime();
-        const segmentEnd = stations[i].time.getTime();
-        progress = Math.min(
-          100,
-          Math.round(((now.getTime() - segmentStart) / (segmentEnd - segmentStart)) * 100)
-        );
-      }
-      break;
-    }
-    currentStation = stations[i].city;
-  }
-
-  if (!currentStation && stations.length) {
-    currentStation = stations[stations.length - 1].city;
-  }
-
-  const nextIdx = stations.findIndex((s) => now < s.time);
-  const eta =
-    nextIdx >= 0
-      ? stations[nextIdx].time.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-      : null;
-
-  let timeUntilNext: string | null = null;
-  if (nextStation) {
-    const nextTime = stations.find((s) => s.city === nextStation)?.time;
-    if (nextTime) {
-      const diffMs = nextTime.getTime() - now.getTime();
-      const diffMin = Math.floor(diffMs / 60000);
-      if (diffMin >= 60) {
-        timeUntilNext = `${Math.floor(diffMin / 60)}h ${diffMin % 60}m`;
-      } else {
-        timeUntilNext = `${diffMin} min`;
-      }
-    }
-  }
-
-  return { status: 'en_route', station: currentStation, nextStation, progress, eta, timeUntilNext };
-}
-
-describe('DAY_MAP', () => {
+describe('DAY_MAP mapping', () => {
   it('should map all day names to correct numbers', () => {
     expect(DAY_MAP['Sun']).toBe(0);
     expect(DAY_MAP['Mon']).toBe(1);
@@ -196,32 +48,52 @@ describe('DAY_MAP', () => {
 });
 
 describe('parseTime', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // Freeze time on Sunday, June 21, 2026 (BST local time is 18:25:21, which is UTC 12:25:21)
+    vi.setSystemTime(new Date('2026-06-21T12:25:21.000Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const formatBST = (date: Date | null) => {
+    if (!date) return null;
+    return date
+      .toLocaleTimeString('en-US', {
+        timeZone: 'Asia/Dhaka',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
+  };
+
   it('should parse 12h am/pm format', () => {
     const result = parseTime('07:00 am BST');
-    expect(result?.getHours()).toBe(7);
-    expect(result?.getMinutes()).toBe(0);
+    expect(formatBST(result)).toBe('07:00 am');
   });
 
   it('should parse 12h pm format', () => {
     const result = parseTime('11:55 am BST');
-    expect(result?.getHours()).toBe(11);
-    expect(result?.getMinutes()).toBe(55);
+    expect(formatBST(result)).toBe('11:55 am');
   });
 
   it('should parse 12h pm format correctly', () => {
     const result = parseTime('03:30 pm');
-    expect(result?.getHours()).toBe(15);
-    expect(result?.getMinutes()).toBe(30);
+    expect(formatBST(result)).toBe('03:30 pm');
   });
 
   it('should parse 12h midnight as 00:00', () => {
     const result = parseTime('12:00 am');
-    expect(result?.getHours()).toBe(0);
+    expect(formatBST(result)).toBe('12:00 am');
   });
 
   it('should parse 12h noon correctly', () => {
     const result = parseTime('12:00 pm');
-    expect(result?.getHours()).toBe(12);
+    expect(formatBST(result)).toBe('12:00 pm');
   });
 
   it('should return null for null input', () => {
@@ -258,76 +130,50 @@ describe('getStatus', () => {
     },
   ];
 
-  it('should return off_today when train does not run today', () => {
-    const today = new Date().getDay();
-    const otherDays = [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== today);
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const activeDays = otherDays.map((d) => dayNames[d]);
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
 
-    const result = getStatus(routes, activeDays);
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('should return off_today when train does not run today', () => {
+    // Sunday June 21, 2026 (Day 0)
+    vi.setSystemTime(new Date('2026-06-21T12:25:21.000Z'));
+    const result = getStatus(routes, ['Mon', 'Tue']);
     expect(result.status).toBe('off_today');
   });
 
   it('should return not_started when train has not departed yet', () => {
-    const routes2: TrainRoute[] = [
-      {
-        city: 'Chattogram',
-        arrivalTime: null,
-        departureTime: '07:00 am BST',
-        halt: null,
-        duration: null,
-      },
-    ];
-    const futureDays = ['Fri'];
-    const result = getStatus(routes2, futureDays);
-
-    if (result.status === 'off_today') {
-      expect(result.status).toBe('off_today');
-    } else {
-      expect(result.status).toBe('not_started');
-    }
+    // Set time to Sunday morning at 06:00 am BST (UTC 00:00:00)
+    vi.setSystemTime(new Date('2026-06-21T00:00:00.000Z'));
+    const result = getStatus(routes, ['Sun']);
+    expect(result.status).toBe('not_started');
+    expect(result.nextStation).toBe('Chattogram');
   });
 
   it('should return en_route when train is between departure and arrival', () => {
-    const today = new Date().getDay();
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const result = getStatus(routes, [dayNames[today]]);
-
-    if (result.status === 'en_route') {
-      expect(['en_route', 'arrived']).toContain(result.status);
-      expect(typeof result.progress).toBe('number');
-    }
+    // Set time to Sunday at 08:00 am BST (UTC 02:00:00)
+    vi.setSystemTime(new Date('2026-06-21T02:00:00.000Z'));
+    const result = getStatus(routes, ['Sun']);
+    expect(result.status).toBe('en_route');
+    expect(result.station).toBe('Chattogram');
+    expect(result.nextStation).toBe('Cumilla');
   });
 
   it('should return arrived when current time is past last arrival', () => {
-    const today = new Date().getDay();
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const result = getStatus(routes, [dayNames[today]]);
-
-    if (result.status === 'arrived') {
-      expect(result.status).toBe('arrived');
-      expect(result.progress).toBe(100);
-      expect(result.station).toBeTruthy();
-    }
-  });
-
-  it('should include station and nextStation when en_route', () => {
-    const today = new Date().getDay();
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const result = getStatus(routes, [dayNames[today]]);
-
-    if (result.status === 'en_route') {
-      expect(result.station).toBeTruthy();
-      expect(typeof result.progress).toBe('number');
-      expect(result.progress).toBeGreaterThanOrEqual(0);
-      expect(result.progress).toBeLessThanOrEqual(100);
-    }
+    // Set time to Sunday at 01:00 pm BST (UTC 07:00:00)
+    vi.setSystemTime(new Date('2026-06-21T07:00:00.000Z'));
+    const result = getStatus(routes, ['Sun']);
+    expect(result.status).toBe('arrived');
+    expect(result.progress).toBe(100);
+    expect(result.station).toBe('Dhaka');
   });
 
   it('should handle empty routes', () => {
-    const today = new Date().getDay();
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const result = getStatus([], [dayNames[today]]);
+    vi.setSystemTime(new Date('2026-06-21T12:25:21.000Z'));
+    const result = getStatus([], ['Sun']);
     expect(result.status).toBe('not_started');
   });
 
@@ -341,14 +187,26 @@ describe('getStatus', () => {
         duration: null,
       },
     ];
-    const result = getStatus(routes2, ['Fri']);
+    // Sunday June 21, 2026 (runs on Sun)
+    vi.setSystemTime(new Date('2026-06-21T12:25:21.000Z'));
+    const result = getStatus(routes2, ['Sun']);
     expect(result.status).toBe('not_started');
   });
 
   it('should handle Bengali day names', () => {
-    const today = new Date().getDay();
-    const bnDays = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
-    const result = getStatus(routes, [bnDays[today]]);
-    expect(['off_today', 'not_started', 'en_route', 'arrived']).toContain(result.status);
+    // Sunday June 21, 2026 (runs on Sunday/রবিবার)
+    vi.setSystemTime(new Date('2026-06-21T12:25:21.000Z'));
+    const result = getStatus(routes, ['রবিবার']);
+    expect(result.status).toBe('arrived'); // Because 18:25 > last arrival (11:55 am)
+  });
+
+  it('should handle halting and resolve next distinct station', () => {
+    // Train arrives Cumilla 08:15 am, departs 09:00 am.
+    // Set time to 08:30 am BST (UTC 02:30:00)
+    vi.setSystemTime(new Date('2026-06-21T02:30:00.000Z'));
+    const result = getStatus(routes, ['Sun']);
+    expect(result.status).toBe('en_route');
+    expect(result.station).toBe('Cumilla');
+    expect(result.nextStation).toBe('Dhaka'); // Next distinct station, not Cumilla!
   });
 });
