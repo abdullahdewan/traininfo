@@ -61,5 +61,45 @@
     "bookTicket": "Book Ticket",
     "reportBug": "Report Bug",
     "contribute": "Contribute"
+  },
+  "days": {
+    "Fri": "Fri",
+    "Sat": "Sat",
+    "Sun": "Sun",
+    "Mon": "Mon",
+    "Tue": "Tue",
+    "Wed": "Wed",
+    "Thu": "Thu",
+    "Friday": "Friday",
+    "Saturday": "Saturday",
+    "Sunday": "Sunday",
+    "Monday": "Monday",
+    "Tuesday": "Tuesday",
+    "Wednesday": "Wednesday",
+    "Thursday": "Thursday"
+  },
+  "train_add": {
+    "daysOfOperation": "DAYS OF OPERATION",
+    "totalTransitDuration": "TOTAL TRANSIT DURATION",
+    "stopsTotal": "{count} STOPS TOTAL",
+    "arr": "ARR",
+    "dep": "DEP"
+  },
+  "status_add": {
+    "databaseRecord": "DATABASE_RECORD",
+    "code": "CODE",
+    "systemOffDuty": "SYSTEM OFF-DUTY TODAY",
+    "at": "AT",
+    "next": "NEXT",
+    "terminatedAt": "TERMINATED AT {station}",
+    "telemetryProgress": "Telemetry Path Progress",
+    "noSchedule": "NO TELEMETRY SCHEDULE AVAILABLE",
+    "syncing": "SYNCING...",
+    "serverFailure": "CONNECTION TO TRAIN SERVER FAILURE",
+    "terminated": "TERMINATED",
+    "activeStop": "ACTIVE_STOP"
+  },
+  "common_add": {
+    "view": "VIEW"
   }
 }

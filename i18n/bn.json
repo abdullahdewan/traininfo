@@ -61,5 +61,45 @@
     "bookTicket": "টিকিট বুক করুন",
     "reportBug": "বাগ রিপোর্ট করুন",
     "contribute": "অবদান রাখুন"
+  },
+  "days": {
+    "Fri": "শুক্র",
+    "Sat": "শনি",
+    "Sun": "রবি",
+    "Mon": "সোম",
+    "Tue": "মঙ্গল",
+    "Wed": "বুধ",
+    "Thu": "বৃহস্পতি",
+    "Friday": "শুক্রবার",
+    "Saturday": "শনিবার",
+    "Sunday": "রবিবার",
+    "Monday": "সোমবার",
+    "Tuesday": "মঙ্গলবার",
+    "Wednesday": "বুধবার",
+    "Thursday": "বৃহস্পতিবার"
+  },
+  "train_add": {
+    "daysOfOperation": "পরিচালনার দিনসমূহ",
+    "totalTransitDuration": "মোট যাতায়াত সময়",
+    "stopsTotal": "মোট {count}টি স্টপেজ",
+    "arr": "আগমন",
+    "dep": "প্রস্থান"
+  },
+  "status_add": {
+    "databaseRecord": "ডাটাবেজ রেকর্ড",
+    "code": "কোড",
+    "systemOffDuty": "আজ ট্রেনটি বন্ধ রয়েছে",
+    "at": "অবস্থান",
+    "next": "পরবর্তী",
+    "terminatedAt": "যাত্রার সমাপ্তি: {station}",
+    "telemetryProgress": "টেলিমেট্রি রুট অগ্রগতি",
+    "noSchedule": "কোনো টেলিমেট্রি সময়সূচী উপলব্ধ নেই",
+    "syncing": "তথ্য খোঁজা হচ্ছে...",
+    "serverFailure": "সার্ভার সংযোগ ব্যর্থ হয়েছে",
+    "terminated": "যাত্রার সমাপ্তি",
+    "activeStop": "চলতি স্টেশন"
+  },
+  "common_add": {
+    "view": "দেখুন"
   }
 }

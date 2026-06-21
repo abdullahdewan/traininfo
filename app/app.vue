@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { localizeNumbers } from '~/composables/useTrainTracker';
+
 const { t } = useI18n();
 const { locale, setLocale } = useI18n();
 const { colorMode, toggle, applyTheme } = useTheme();
@@ -16,6 +18,7 @@ if (import.meta.client) {
 watch(locale, (val) => {
   if (import.meta.client) {
     document.documentElement.setAttribute('data-locale', val);
+    updateClock();
   }
 });
 
@@ -32,27 +35,29 @@ const switchLabel = computed(() => (locale.value === 'bn' ? 'EN' : 'বাংল
 const timeString = ref('00:00:00 Local');
 let timer: ReturnType<typeof setInterval>;
 
+const updateClock = () => {
+  const d = new Date();
+  const hrs = String(d.getHours()).padStart(2, '0');
+  const mins = String(d.getMinutes()).padStart(2, '0');
+  const secs = String(d.getSeconds()).padStart(2, '0');
+  
+  let tz = '';
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(d);
+    const tzPart = parts.find(p => p.type === 'timeZoneName');
+    tz = tzPart ? tzPart.value : '';
+  } catch (e) {
+    const offset = -d.getTimezoneOffset();
+    const sign = offset >= 0 ? '+' : '-';
+    const offsetHrs = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
+    tz = `GMT${sign}${offsetHrs}`;
+  }
+  
+  const rawTime = `${hrs}:${mins}:${secs} ${tz}`;
+  timeString.value = localizeNumbers(rawTime, locale.value);
+};
+
 onMounted(() => {
-  const updateClock = () => {
-    const d = new Date();
-    const hrs = String(d.getHours()).padStart(2, '0');
-    const mins = String(d.getMinutes()).padStart(2, '0');
-    const secs = String(d.getSeconds()).padStart(2, '0');
-    
-    let tz = '';
-    try {
-      const parts = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(d);
-      const tzPart = parts.find(p => p.type === 'timeZoneName');
-      tz = tzPart ? tzPart.value : '';
-    } catch (e) {
-      const offset = -d.getTimezoneOffset();
-      const sign = offset >= 0 ? '+' : '-';
-      const offsetHrs = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
-      tz = `GMT${sign}${offsetHrs}`;
-    }
-    
-    timeString.value = `${hrs}:${mins}:${secs} ${tz}`;
-  };
   updateClock();
   timer = setInterval(updateClock, 1000);
 });

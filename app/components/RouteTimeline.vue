@@ -4,8 +4,8 @@ import type { TrainRoute } from '~/stores/train';
 
 const props = defineProps<{ routes: TrainRoute[]; activeDays: string[] }>();
 
-const { t } = useI18n();
-const { getStatus, formatLocalTime } = useTrainTracker();
+const { t, locale } = useI18n();
+const { getStatus, formatLocalTime, localizeNumbers } = useTrainTracker();
 
 const isMounted = ref(false);
 onMounted(() => {
@@ -82,7 +82,7 @@ const hasStatus = computed(() => {
               <Icon name="lucide:square" class="size-3" />
             </template>
             <template v-else>
-              <span>{{ String(i).padStart(2, '0') }}</span>
+              <span>{{ localizeNumbers(String(i).padStart(2, '0'), locale) }}</span>
             </template>
           </div>
 
@@ -91,7 +91,7 @@ const hasStatus = computed(() => {
             v-if="status.station === station.city && status.status === 'en_route'"
             class="mt-1 flex items-center justify-center bg-foreground text-background px-1 py-0.5 text-[8px] font-black tracking-tighter"
           >
-            <span class="animate-pulse">● LIVE</span>
+            <span class="animate-pulse">● {{ t('status.live', 'LIVE') }}</span>
           </div>
         </div>
 
@@ -117,7 +117,7 @@ const hasStatus = computed(() => {
               >
                 {{ station.city }}
                 <span v-if="status.station === station.city" class="text-[8px] font-bold bg-foreground text-background px-1.5 py-0.5 ml-1.5 select-none">
-                  {{ status.status === 'arrived' ? 'TERMINATED' : 'ACTIVE_STOP' }}
+                  {{ status.status === 'arrived' ? t('status_add.terminated') : t('status_add.activeStop') }}
                 </span>
               </p>
             </div>
@@ -126,23 +126,23 @@ const hasStatus = computed(() => {
             <div class="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
               <span v-if="station.arrivalTime" class="inline-flex items-center gap-1">
                 <Icon name="lucide:arrow-down-to-line" class="size-3" />
-                ARR: {{ formatLocalTime(station.arrivalTime, isMounted) }}
+                {{ t('train_add.arr') }}: {{ formatLocalTime(station.arrivalTime, isMounted) }}
               </span>
               <span v-if="station.departureTime" class="inline-flex items-center gap-1">
                 <Icon name="lucide:arrow-up-from-line" class="size-3" />
-                DEP: {{ formatLocalTime(station.departureTime, isMounted) }}
+                {{ t('train_add.dep') }}: {{ formatLocalTime(station.departureTime, isMounted) }}
               </span>
               <span
                 v-if="station.halt && station.halt !== '---'"
-                class="inline-flex items-center gap-1 bg-muted px-1 text-foreground border border-border/40"
+                class="inline-flex items-center gap-1 bg-muted px-1 text-foreground border border-border/40 uppercase"
               >
-                HALT: {{ station.halt }}M
+                {{ t('train.halt') }}: {{ localizeNumbers(station.halt, locale) }}{{ t('common.minute') }}
               </span>
               <span
                 v-if="station.duration && station.duration !== '---'"
                 class="inline-flex items-center gap-1 text-[9px]"
               >
-                Δ {{ station.duration }}
+                Δ {{ localizeNumbers(station.duration, locale) }}
               </span>
             </div>
           </div>

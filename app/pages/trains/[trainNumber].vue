@@ -9,7 +9,7 @@ const locale = useI18n().locale;
 const trainNumber = route.params.trainNumber as string;
 
 const train = computed(() => store.trains.find((tr) => tr.number === trainNumber));
-const { getStatus, formatLocalTime } = useTrainTracker();
+const { getStatus, formatLocalTime, localizeNumbers } = useTrainTracker();
 
 const isMounted = ref(false);
 onMounted(async () => {
@@ -35,11 +35,12 @@ const formattedEta = computed(() => {
   if (isNaN(date.getTime())) return String(status.value.eta);
   
   if (!isMounted.value) {
-    return date.toLocaleTimeString('en-US', {
+    const bstStr = date.toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit',
       timeZone: 'Asia/Dhaka'
     }) + ' BST';
+    return locale.value === 'bn' ? localizeNumbers(bstStr, 'bn') : bstStr;
   }
   
   const formatted = date.toLocaleTimeString([], {
@@ -58,7 +59,13 @@ const formattedEta = computed(() => {
     const offsetHrs = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
     tz = `GMT${sign}${offsetHrs}`;
   }
-  return `${formatted} ${tz}`;
+  
+  let result = `${formatted} ${tz}`;
+  if (locale.value === 'bn') {
+    result = result.replace(/AM/i, 'এএম').replace(/PM/i, 'পিএম');
+    return localizeNumbers(result, 'bn');
+  }
+  return result;
 });
 
 const statusLabel = computed(() => {
@@ -131,24 +138,24 @@ useSeoMeta({
       to="/"
       class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors mb-6 group cursor-pointer"
     >
-      <span>[← BACK TO FEED]</span>
+      <span>[← {{ t('train.backToList') }}]</span>
     </NuxtLink>
 
     <!-- Train Detail Header Card -->
     <div v-if="train" class="border-2 border-foreground p-6 mb-6 bg-card relative overflow-hidden">
       <!-- Decorative bracket corners -->
-      <div class="absolute top-1 right-1.5 text-[8px] text-muted-foreground/60">[DATABASE_RECORD]</div>
-      <div class="absolute bottom-1 right-1.5 text-[8px] text-muted-foreground/60">// CODE_{{ train.number }}</div>
+      <div class="absolute top-1 right-1.5 text-[8px] text-muted-foreground/60">[{{ t('status_add.databaseRecord') }}]</div>
+      <div class="absolute bottom-1 right-1.5 text-[8px] text-muted-foreground/60">// {{ t('status_add.code') }}_{{ localizeNumbers(train.number, locale) }}</div>
 
       <div class="flex items-center gap-3 mb-3 flex-wrap">
         <span class="text-xs font-bold bg-foreground text-background px-1.5 py-0.5 border border-foreground select-none">
-          #{{ train.number }}
+          #{{ localizeNumbers(train.number, locale) }}
         </span>
         <span
           class="text-xs font-bold uppercase tracking-wider"
           :class="isEast ? 'text-amber-600 dark:text-amber-400' : 'text-sky-600 dark:text-sky-400'"
         >
-          {{ isEast ? t('zone.east') : t('zone.west') }} ZONE
+          {{ isEast ? t('zone.east') : t('zone.west') }} {{ t('train.zone').toUpperCase() }}
         </span>
       </div>
       
@@ -186,31 +193,31 @@ useSeoMeta({
         <!-- Meta status labels -->
         <div class="flex items-center gap-4 flex-wrap text-xs font-bold">
           <template v-if="status.status === 'off_today'">
-            <span>[ SYSTEM OFF-DUTY TODAY ]</span>
+            <span>[ {{ t('status_add.systemOffDuty').toUpperCase() }} ]</span>
           </template>
 
           <template v-else-if="status.status === 'not_started'">
             <div class="flex items-center gap-1.5">
               <Icon name="lucide:timer" class="size-3.5" />
-              <span>ETA: {{ status.eta }}</span>
+              <span>{{ t('status.eta') }}: {{ formattedEta }}</span>
             </div>
           </template>
 
           <template v-else-if="status.status === 'en_route'">
             <div class="flex items-center gap-1.5">
               <Icon name="lucide:map-pin" class="size-3.5" />
-              <span>AT: {{ status.station }}</span>
+              <span>{{ t('status_add.at') }}: {{ status.station }}</span>
             </div>
             <div v-if="status.nextStation" class="flex items-center gap-1.5">
               <Icon name="lucide:arrow-right" class="size-3.5" />
-              <span>NEXT: {{ status.nextStation }} <template v-if="status.timeUntilNext">({{ status.timeUntilNext }})</template></span>
+              <span>{{ t('status_add.next') }}: {{ status.nextStation }} <template v-if="status.timeUntilNext">({{ status.timeUntilNext }})</template></span>
             </div>
           </template>
 
           <template v-else-if="status.status === 'arrived'">
             <div class="flex items-center gap-1.5">
               <Icon name="lucide:check" class="size-3.5" />
-              <span>TERMINATED AT {{ status.station }}</span>
+              <span>{{ t('status_add.terminatedAt', { station: status.station }).toUpperCase() }}</span>
             </div>
           </template>
         </div>
@@ -219,8 +226,8 @@ useSeoMeta({
       <!-- Segmented Block Progress Bar -->
       <div v-if="status.status === 'en_route' && status.progress > 0" class="flex flex-col gap-2 w-full mt-1">
         <div class="flex items-center justify-between text-[10px] font-black tracking-wider uppercase">
-          <span>Telemetry Path Progress</span>
-          <span>{{ status.progress }}%</span>
+          <span>{{ t('status_add.telemetryProgress') }}</span>
+          <span>{{ localizeNumbers(status.progress, locale) }}%</span>
         </div>
         <div class="flex gap-[3px] w-full select-none" aria-hidden="true">
           <div v-for="i in 20" :key="i"
@@ -256,16 +263,16 @@ useSeoMeta({
       <!-- Metadata Matrix table -->
       <div class="border border-border bg-card divide-y sm:divide-y-0 sm:divide-x divide-border grid grid-cols-1 sm:grid-cols-2 mb-6">
         <div class="p-4 flex flex-col gap-1.5">
-          <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">[ DAYS OF OPERATION ]</span>
+          <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">[ {{ t('train_add.daysOfOperation') }} ]</span>
           <span class="text-xs font-bold text-foreground">
             <template v-if="store.schedule.days.length === 7">{{ t('train.allDays') }}</template>
-            <template v-else>{{ store.schedule.days.join(', ') }}</template>
+            <template v-else>{{ store.schedule.days.map(d => t('days.' + d)).join(', ') }}</template>
           </span>
         </div>
         <div class="p-4 flex flex-col gap-1.5">
-          <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">[ TOTAL TRANSIT DURATION ]</span>
+          <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">[ {{ t('train_add.totalTransitDuration') }} ]</span>
           <span class="text-xs font-bold text-foreground">
-            {{ store.schedule.totalDuration }}
+            {{ localizeNumbers(store.schedule.totalDuration, locale) }}
           </span>
         </div>
       </div>
@@ -278,7 +285,7 @@ useSeoMeta({
             {{ t('train.schedule') }}
           </h2>
           <span class="text-[9px] text-muted-foreground uppercase tracking-wider">
-            [ {{ store.schedule.routes.length }} STOPS TOTAL ]
+            [ {{ t('train_add.stopsTotal', { count: localizeNumbers(store.schedule.routes.length, locale) }) }} ]
           </span>
         </div>
         <div class="p-6">
@@ -289,7 +296,7 @@ useSeoMeta({
 
     <div v-else-if="!store.scheduleLoading && !store.schedule" class="text-center py-16 border border-dashed border-border p-8 bg-muted/5">
       <Icon name="lucide:alert-triangle" class="size-10 text-muted-foreground/50 mx-auto mb-4" />
-      <p class="text-muted-foreground text-sm uppercase">[ NO TELEMETRY SCHEDULE AVAILABLE ]</p>
+      <p class="text-muted-foreground text-sm uppercase">[ {{ t('status_add.noSchedule') }} ]</p>
     </div>
   </div>
 </template>

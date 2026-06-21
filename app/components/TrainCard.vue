@@ -3,11 +3,11 @@ import type { Train } from '~/stores/train';
 import { useTrainTracker } from '~/composables/useTrainTracker';
 
 const props = defineProps<{ train: Train }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const localePath = useLocalePath();
 const isEast = computed(() => props.train.zone === 'EAST');
 
-const { formatLocalTime } = useTrainTracker();
+const { formatLocalTime, localizeNumbers } = useTrainTracker();
 const isMounted = ref(false);
 onMounted(() => {
   isMounted.value = true;
@@ -24,7 +24,7 @@ onMounted(() => {
         <div class="flex items-center justify-between gap-3 mb-4">
           <div class="flex items-center gap-2">
             <span class="font-mono text-[10px] font-bold bg-muted text-foreground px-1.5 py-0.5 border border-border group-hover:bg-background group-hover:text-foreground group-hover:border-background transition-colors">
-              #{{ train.number }}
+              #{{ localizeNumbers(train.number, locale) }}
             </span>
             <span
               class="text-[9px] font-bold uppercase tracking-widest font-mono"
@@ -61,7 +61,7 @@ onMounted(() => {
           <span class="font-mono">{{ t('train.openingTime') }}: {{ formatLocalTime(train.openingTime, isMounted) }}</span>
         </div>
         <span class="text-[9px] font-mono opacity-0 group-hover:opacity-100 transition-opacity">
-          [VIEW]
+          [{{ t('common_add.view') }}]
         </span>
       </div>
     </div>

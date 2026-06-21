@@ -65,7 +65,16 @@ function timeDiff(a: Date, b: Date): number {
   return b.getTime() - a.getTime();
 }
 
+export function localizeNumbers(val: string | number, locale: string): string {
+  const str = String(val);
+  if (locale !== 'bn') return str;
+  const bnNums = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  return str.replace(/[0-9]/g, (d) => bnNums[Number(d)]);
+}
+
 export function useTrainTracker() {
+  const { locale } = useI18n();
+
   function getStatus(routes: TrainRoute[], activeDays: string[]): TrainStatus {
     if (!activeDays.length) {
       return {
@@ -124,8 +133,10 @@ export function useTrainTracker() {
         station: null,
         nextStation: firstDeparture.route.city,
         progress: 0,
-        eta: firstDeparture.route.departureTime,
-        timeUntilNext: `${diffMin} ${diffMin === 1 ? 'min' : 'mins'}`,
+        eta: firstDepartureTime,
+        timeUntilNext: locale.value === 'bn'
+          ? `${localizeNumbers(diffMin, 'bn')} মি`
+          : `${diffMin} ${diffMin === 1 ? 'min' : 'mins'}`,
       };
     }
 
@@ -201,9 +212,14 @@ export function useTrainTracker() {
         const diffMin = Math.floor(diffMs / 60000);
         if (diffMin >= 60) {
           const h = Math.floor(diffMin / 60);
-          timeUntilNext = `${h}h ${diffMin % 60}m`;
+          const m = diffMin % 60;
+          timeUntilNext = locale.value === 'bn'
+            ? `${localizeNumbers(h, 'bn')} ঘ ${localizeNumbers(m, 'bn')} মি`
+            : `${h}h ${m}m`;
         } else {
-          timeUntilNext = `${diffMin} min`;
+          timeUntilNext = locale.value === 'bn'
+            ? `${localizeNumbers(diffMin, 'bn')} মি`
+            : `${diffMin} min`;
         }
       }
     }
@@ -224,7 +240,8 @@ export function useTrainTracker() {
   ): string {
     if (!timeStr || timeStr === '---') return '---';
     if (!isMounted) {
-      return `${timeStr} BST`;
+      const bstStr = `${timeStr} BST`;
+      return locale.value === 'bn' ? localizeNumbers(bstStr, 'bn') : bstStr;
     }
     const date = parseTime(timeStr);
     if (!date) return timeStr;
@@ -246,8 +263,13 @@ export function useTrainTracker() {
       tz = `GMT${sign}${offsetHrs}`;
     }
 
-    return `${formatted} ${tz}`;
+    let result = `${formatted} ${tz}`;
+    if (locale.value === 'bn') {
+      result = result.replace(/AM/i, 'এএম').replace(/PM/i, 'পিএম');
+      return localizeNumbers(result, 'bn');
+    }
+    return result;
   }
 
-  return { getStatus, parseTime, formatLocalTime };
+  return { getStatus, parseTime, formatLocalTime, localizeNumbers };
 }
